@@ -111,3 +111,80 @@ lag k by the number of pairs 72−k. It avoids selecting a seed for a closer res
 This is an exploratory sensitivity chosen after inspecting the discrepancy. It cannot
 identify the original code or establish a typo. Both the model file and the browser
 explorer retain 0.99 and the published posterior-mean shock SD of 0.001.
+
+## Independent numerical checks
+
+Run `python -m pytest -q tests/test_numerical_checks.py` for nine checks. All scenarios
+below use fixed posterior-mean parameters. Quarter 1 is the impact quarter. Changes in real
+quantities are percent deviations from steady state in the log-linear approximation.
+
+### Does a different solution method give the same answer?
+
+The test builds a separate system of 143 equations per quarter across 500 quarters.
+It reads the parsed equations directly, keeps their original leads and lags, and solves
+71,500 simultaneous unknowns by sparse LU. The pre-sample and terminal deviations are
+zero. The production solver instead uses auxiliary variables and a generalized Schur
+decomposition (QZ). Both methods share the parser, calibration and equation choices.
+This comparison cannot establish that the paper was transcribed correctly.
+
+The largest absolute difference over 25 shocks × 143 variables × 20 quarters was about
+1.05 × 10⁻¹⁰ in unscaled model units. Moving the terminal boundary from 500 to 700 quarters
+reduced that to 5.12 × 10⁻¹². A second test applied 25 shocks each quarter to 16 simulated
+economies for 40 quarters. It compared the simulated paths to sums of the independently
+solved responses, introducing each surprise only when it arrived. All 91,520 values
+agreed to within 2 × 10⁻⁹ in the local run.
+
+### What does a 100 basis point surprise mean?
+
+Under (259)–(265), pp. 118–119, the policy rule responds to the economy in the same
+quarter as the shock. Adding 100 annualized basis points to the rule means setting
+`eta_R` to 0.0025 in quarterly units. In basis points, the inflation term contributes
+−14.05, the output gap −2.45, the exchange rate −5.50 and the forward real rate +0.01.
+Using unrounded terms gives a net **78.02 bp** increase.
+
+For an increase of **100 bp in the rate itself**, choose the innovation using the model's
+own impact response. The following code also runs other examples in the full model.
+
+```python
+import moise
+
+model = moise.load(param_set="posterior_mean")
+sol = moise.solve(model.linear_system())
+unit = moise.impulse_response(sol, "eta_R")
+size = model.shock_std("eta_R") / (400 * unit["r"][0])
+hike = moise.impulse_response(sol, "eta_R", size=size)
+print(400 * hike["r"][0], 100 * hike["y"][1], 100 * sum(hike["pi_C"][:4]))
+oil = moise.impulse_response(sol, "eta_OIL")
+print(100 * oil["y"][1], 100 * oil["y"][4])
+```
+
+The required quarterly innovation is approximately 0.0032044. To compare transmission,
+divide the digitized Figure 6 curves by their own annualized rate impact in percentage
+points. The following comparison uses the same 100 bp rate increase on both sides.
+
+| Response | Python | Figure 6, p. 74, normalized |
+|---|---:|---:|
+| Q2 output | −0.296% | −0.299% |
+| Q2 consumption | −0.246% | −0.245% |
+| Q1 real appreciation | 0.549% | 0.548% |
+| Sum of quarterly CPI inflation responses in year one | −0.520 pp | −0.528 pp |
+
+This isolates propagation. The raw one-standard-deviation rate responses still differ
+at 62.41 bp in Python and about 78.05 bp in the digitized figure.
+
+### Other surprises
+
+- An oil-price innovation of one standard deviation raises output by 0.125% in Q2,
+  then lowers it by 0.236% in Q5. Figure 13, p. 129, shows the same reversal.
+- A one-standard-deviation external premium shock produces a nominal depreciation of
+  2.28% and adds 0.418 percentage points to quarterly CPI inflation. The impact ratio
+  is 0.184, consistent with the discussion on p. 77.
+- A 1% increase in government consumption on impact raises output by about 0.219%
+  and leaves the foreign block unchanged. The two changes have different denominators,
+  so their ratio is not a spending multiplier in currency units.
+- Raising the annualized inflation target by one percentage point increases the
+  structural rate by 0.174 pp while the target-adjusted observable falls by 0.826 pp.
+  The difference follows from (305), p. 124.
+- Summing 4,096 quarters of squared responses confirms the 53.14% domestic premium
+  share in long-run rate variance. The Table 7 discrepancy survives this separate
+  calculation.
