@@ -10,6 +10,7 @@ from .expr import ExprError, parse, parse_equation
 from .irf import impulse_response, simulate, variance_decomposition
 from .model import LinearSystem, Model, ModelError
 from .solve import Solution, SolveError, solve
+from .simulation import simulate_paths
 
 __version__ = "0.1.0"
 
@@ -17,7 +18,7 @@ __all__ = [
     "ExprError", "parse", "parse_equation",
     "Model", "ModelError", "LinearSystem",
     "solve", "Solution", "SolveError",
-    "impulse_response", "simulate", "variance_decomposition",
+    "impulse_response", "simulate", "simulate_paths", "variance_decomposition",
     "load", "__version__",
 ]
 

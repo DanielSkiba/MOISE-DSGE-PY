@@ -79,6 +79,26 @@ sol = moise.solve(moise.load(param_set="posterior_mean").linear_system())
 irf = moise.impulse_response(sol, "eta_R", periods=20, variables=["y", "pi_C", "r"])  # policy-rate shock
 ```
 
+## Run the simulations
+
+From the repository root with Python 3.10 or newer, run
+
+```bash
+python -m pip install -e ".[dev]"
+python tools/replication/build_scenarios.py --out build/moise.html
+python tools/replication/simulate_moments.py --out build/moments
+python tools/replication/check_persistence.py --rho 0.999 --moments
+```
+
+Open `build/moise.html` in a browser. Choose one of 25 shocks, set its size and timing, then
+compare the path with a second surprise added. The page works offline and exports CSV.
+For a single impulse, select **Run A alone**. Figure numbers identify the 13 shocks in the paper.
+
+The second tool simulates 1,000 samples of 72 quarters for Table 6 and Figure 4.
+The last command compares the published persistence of 0.99 with a **hypothetical** 0.999
+to investigate the domestic premium gap in Table 7. Neither command changes the model file.
+See [Simulation methods and limits](docs/phase1/simulations.md) for the results.
+
 ## Contributing
 
 Contributions are welcome, especially help verifying transcribed equations against the paper. See [`CONTRIBUTING.md`](CONTRIBUTING.md).

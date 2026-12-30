@@ -11,7 +11,7 @@ what still needs a person's review.
 |---|---|---|
 | Model file | `model/moise.yaml` | All 120 Appendix D equations (212)–(331), each with the paper's code form (`printed`) and the form the solver uses (`expr`). 23 equations added from the main text (shock processes, the foreign real rate, observation errors). 143 variables, 46 innovations, 127 parameters, the Appendix C.2 steady state (63 steps), 37 documented decisions. |
 | Solver | `src/moise/` | Generic: reads any model in this YAML format, builds the linear system, solves it with the real QZ decomposition (Blanchard–Kahn checks), computes impulse responses, simulations and variance decompositions. No MOISE-specific code. |
-| Tests | `tests/` | 16 solver tests on models with known solutions; 15 checks of the YAML against `docs/paper` (every printed equation, every table value); 14 replication tests against Figures 6–18 and Tables 6–7. |
+| Tests | `tests/` | Solver and simulation checks on known models, YAML checks against `docs/paper`, and replication tests against Figures 4 and 6–18 and Tables 6–7. For Figure 4 only the model bands and lag conventions are checked. |
 | Plots | `tools/replication/plot_irfs.py`, `figures/` | Model vs paper for all 13 impulse-response figures. |
 
 The model has a unique stable solution at both the posterior mode and the posterior mean. The
@@ -90,34 +90,35 @@ and the maximum to 10.4 pp. It also brings the Figure 6 interest-rate impact fro
 Rounding does not explain the **domestic premium shock** (D36), which is an open question. Its
 Table 7 shares of the policy rate are 0.6 / 2.3 / 75.5% at 1 / 4 / ∞ quarters. Here, any S.D. that
 gets the long-run share close (0.0015 gives 72%) makes the short-run shares far too large (4.6% and
-15.6%). In the paper's code this shock seems to build up more slowly than in this model. Its
-posterior mode prints as 0.000, so at the posterior mode the shock is switched off altogether.
+15.6%). See the [cross-horizon diagnostic](simulations.md#domestic-premium-persistence) for a way to
+separate shock size from propagation. The posterior mode prints as 0.000, so the shock is
+switched off at the mode.
 
 ### Moments of the observables (Table 6)
 
-Table 6 reports, at the posterior mean, the median over simulated 72-quarter samples of the mean
-and S.D. of 11 observables. This checks the measurement block (291)–(331), which the figures do not
-use. In percent:
+Table 6, p. 65, reports medians across 1,000 simulated samples of 72 quarters. The model
+columns below use [the same sample design](simulations.md), fixed posterior-mean parameters,
+stationary initialization and seed 2012. Sample means and sample standard deviations are in
+percent. Parentheses in the model S.D. column show population values.
 
 | Observable | Mean: model | Mean: Table 6 | S.D.: model, 72-quarter samples (population) | S.D.: Table 6 |
 |---|---:|---:|---:|---:|
-| ΔC | 0.42 | 0.42 | 1.88 (1.92) | 1.87 |
-| ΔX | 1.22 | 1.21 | 4.29 (4.35) | 4.37 |
-| ΔI | 0.43 | 0.43 | 3.58 (3.61) | 3.54 |
-| ΔIM | 0.72 | 0.71 | 3.56 (3.55) | 3.59 |
+| ΔC | 0.42 | 0.42 | 1.90 (1.92) | 1.87 |
+| ΔX | 1.22 | 1.21 | 4.35 (4.35) | 4.37 |
+| ΔI | 0.44 | 0.43 | 3.58 (3.61) | 3.54 |
+| ΔIM | 0.74 | 0.71 | 3.56 (3.55) | 3.59 |
 | ΔY | 0.43 | 0.43 | 1.80 (1.81) | 1.80 |
-| ΔP_C | 0.50 | 0.51 | 0.87 (0.91) | 0.88 |
-| ΔS | 0.00 | 0.01 | 3.30 (3.29) | 3.33 |
-| r^OB | 5.03 | 6.35 (90%: −2.15 to 12.89) | 2.74 (4.17) | 2.57 |
-| ΔW | 0.75 | 0.75 | 1.81 (1.84) | 1.82 |
+| ΔP_C | 0.51 | 0.51 | 0.88 (0.91) | 0.88 |
+| ΔS | -0.01 | 0.01 | 3.28 (3.29) | 3.33 |
+| r^OB | 4.97 | 6.35 (90%: −2.15 to 12.89) | 2.77 (4.17) | 2.57 |
+| ΔW | 0.75 | 0.75 | 1.83 (1.84) | 1.82 |
 | ΔN | 0.18 | 0.17 | 2.51 (2.50) | 2.46 |
-| s_CA | 0.00 | −0.02 | 4.12 (4.34) | 4.03 |
+| s_CA | 0.04 | −0.02 | 4.15 (4.34) | 4.03 |
 
-The model's sample S.D.s are medians over 300 simulated samples. The means confirm the
-growth-rate conversions of D34 (including the assumed g_{ΔW}). The one gap, the mean of r^OB, sits
-well inside the paper's very wide interval. That interval is wide because of the near-unit-root
-domestic premium shock, and its median depends on where the simulations start, which the paper
-does not say.
+The largest mean gap is the policy rate. Stationary and deterministic steady-state starts
+produce different interval widths. Under either assumption the distribution of the sample
+mean is symmetric around 5.03% in this linear Gaussian model. Neither choice explains the
+paper's median of 6.35%. Its initial conditions and random draws are unknown.
 
 ## Decisions that need your review
 
