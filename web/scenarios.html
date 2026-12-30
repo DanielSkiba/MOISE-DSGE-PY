@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOISE · Shock explorer</title>
+<style>
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+:root { --ink:#152e35; --muted:#51696e; --line:#d6dfdd; --a:#00736b; --b:#bc5021 }
+body { margin:0; background:#f4f6f3; color:var(--ink); font:15px/1.5 system-ui,sans-serif;
+       font-variant-numeric:tabular-nums }
+main { width:min(1240px,94%); margin:0 auto }
+header, .row, .actions, .legend { display:flex; align-items:center; gap:12px }
+header, .row { justify-content:space-between }
+header { padding:19px 0; border-bottom:1px solid var(--line) }
+h1, h2, p { margin:0 }
+h1 { font:600 clamp(30px,4.4vw,50px)/1.2 Georgia,serif; letter-spacing:-.035em; margin:20px 0 4px }
+h2 { font-size:21px; letter-spacing:-.02em }
+.brand { font-weight:800; letter-spacing:2px; font-size:19px }
+small, .units, footer, .hint { color:var(--muted); font-size:13px }
+button, select { color:inherit; background:white; border:1px solid var(--line); border-radius:7px;
+                 padding:9px 12px; font:inherit; font-size:14px; cursor:pointer; min-height:40px }
+button:hover, select:hover { border-color:var(--a) }
+:focus-visible { outline:3px solid #2e80de; outline-offset:3px }
+#isolate { grid-column:1/-1; margin-top:12px; width:100% }
+#save { background:var(--ink); color:white; font-weight:600 }
+.layout { display:grid; grid-template-columns:302px minmax(0,1fr); gap:22px; align-items:start; margin:24px 0 }
+aside, article, .tile { background:white; border-radius:12px; border:1px solid var(--line) }
+aside, article { padding:22px }
+section { min-width:0 }
+fieldset { padding:0; border:0; margin:0; min-width:0 }
+fieldset + fieldset { margin-top:22px; border-top:1px solid var(--line); padding-top:20px }
+fieldset b, .legend { font-size:14px }
+select { width:100%; min-width:0; margin:10px 0; text-overflow:ellipsis }
+.size { display:grid; grid-template-columns:1fr 75px; gap:16px; align-items:center; font-size:13px }
+.size select { margin:3px 0 }
+input { cursor:pointer; width:100%; accent-color:var(--a); margin:0; min-height:30px }
+fieldset + fieldset input { accent-color:var(--b) }
+output { font-weight:bold }
+.hint { margin-top:16px }
+.legend { gap:22px; flex-wrap:wrap; margin-top:7px }
+.a, .b { font-weight:650 }
+.a { color:var(--a) }
+.b { color:var(--b) }
+.legend span::before { content:""; display:inline-block; width:22px; margin-right:6px; vertical-align:middle;
+                       border-top:3px solid }
+.legend .b::before { border-top-style:dashed }
+#plot { display:block; width:100%; height:250px; touch-action:pan-y; cursor:crosshair }
+#plot text { fill:var(--muted); font-size:12px }
+#cursor { display:flex; align-items:center; gap:15px; font-size:14px; font-weight:600; white-space:nowrap }
+#tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+#tiles svg { display:block; width:100%; height:60px; margin:10px auto }
+.tile { padding:14px; text-align:left; font-size:14px }
+.tile[aria-pressed=true] { border-color:var(--a); background:#eefaf6; box-shadow:inset 0 0 0 1px var(--a) }
+.tile .row { gap:2px; font-size:13px; flex-wrap:wrap }
+.intro { margin:22px 0 10px; font-weight:600 }
+footer { border-top:1px solid var(--line); padding:16px 0 28px; line-height:1.65 }
+footer p + p { margin-top:7px }
+@media(max-width:980px) {
+  .layout { grid-template-columns:260px minmax(0,1fr); gap:14px }
+  #tiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  aside, article { padding:15px }
+}
+@media(max-width:740px) {
+  .layout { display:block; margin:16px 0 }
+  aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px }
+  .hint { grid-column:1/-1; margin:0 }
+  fieldset + fieldset { padding:0; border:0; margin:0 }
+  .actions { gap:6px }
+  .brand small { display:none }
+  header { padding:12px 0 }
+  #plot { height:210px }
+}
+@media(max-width:540px) {
+  aside, article, .tile { padding:12px }
+  .size { display:block }
+  header button { padding:8px; font-size:13px }
+  .size select { width:64px; margin:0 0 0 6px; min-height:34px }
+  select { padding:5px; font-size:16px }
+  .size label:last-child { display:flex; align-items:center; justify-content:space-between }
+  .legend { gap:5px 12px; font-size:13px }
+  .legend span::before { width:14px }
+  .tile b { font-size:13px }
+  .tile { min-width:0; overflow-wrap:anywhere }
+  .units, .hint { font-size:12px }
+  .tile .row { font-size:12px }
+  .tile { display:flex; flex-direction:column; justify-content:space-between }
+  .tile svg { flex-shrink:0 }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">MOISE <small> / ISRAEL &nbsp; 2012</small></div>
+    <div class="actions" hidden><button id="reset">Reset</button><button id="save">Download CSV ↓</button></div>
+  </header>
+  <h1>Shock explorer</h1>
+  <p>Compare a single shock with two shocks together. Each arrives as a surprise in its chosen quarter.</p>
+  <p id="notice">Generate this page with tools/replication/build_scenarios.py and open it with JavaScript enabled.</p>
+  <div id="app" class="layout" hidden>
+    <aside>
+      <fieldset aria-label="Base shock">
+        <b class="a">A · Base shock</b>
+        <select aria-label="Shock A"></select>
+        <div class="size">
+          <div>Size <output></output>
+            <input type="range" min="-3" max="3" step=".1" aria-label="Size A in SDs">
+          </div>
+          <label>Quarter<select aria-label="Quarter A"></select></label>
+        </div>
+      </fieldset>
+      <fieldset aria-label="Added shock">
+        <b class="b">B · Added shock</b>
+        <select aria-label="Shock B"></select>
+        <div class="size">
+          <div>Size <output></output>
+            <input type="range" min="-3" max="3" step=".1" aria-label="Size B in SDs">
+          </div>
+          <label>Quarter<select aria-label="Quarter B"></select></label>
+        </div>
+      </fieldset>
+      <p class="hint">One SD is one standard deviation of the selected innovation. Set B to zero to isolate A.</p>
+      <button id="isolate">Run A alone · 1 SD in Q1</button>
+    </aside>
+    <section>
+      <article>
+        <h2 id="title"></h2>
+        <p class="units" id="unit"></p>
+        <div class="legend" aria-live="polite">
+          <span class="a" id="valueA"></span><span class="b" id="valueAB"></span>
+        </div>
+        <svg id="plot" role="img" aria-labelledby="title unit"></svg>
+        <label id="cursor"><span id="quarter"></span><input aria-label="Inspect quarter" type="range" min="1"></label>
+      </article>
+      <div class="intro">Select a variable to explore its response</div>
+      <div id="tiles"></div>
+    </section>
+  </div>
+  <footer>
+    <p>These are deviations from steady state in a linear model. The combined path adds shifted one-SD responses
+      scaled by your choices. Each chart has its own vertical scale. Rates use percentage points (pp).
+      The real exchange rate uses the GDP deflator, (217), p. 112.</p>
+    <p>Independent reconstruction of <a href="https://boi.org.il/media/ybvpydng/dp12065e.pdf" target="_blank"
+      rel="noopener noreferrer">Argov et al. (2012)</a>, §6.2, p. 73 and Appendix E, pp. 127–134.
+      This simulation fixes parameters at their posterior means. The paper averages responses over draws
+      and charts 13 of these 25 shocks. Model assumptions await human review, including the domestic premium
+      shock, which differs materially from Table 7.</p>
+    <p>Not affiliated with the Bank of Israel. These scenarios are illustrative and do not represent a forecast
+      or a position of the Bank of Israel.</p>
+  </footer>
+</main>
+<script id="responses" type="application/json">__MOISE_RESPONSES__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const {horizon, panels, shocks} = JSON.parse(get("responses").textContent);
+const quarters = Array.from({length:horizon}, (_, i) => i + 1);
+const plot = get("plot"), cursor = document.querySelector("#cursor input");
+cursor.max = horizon;
+const ticks = [1, ...quarters.filter(q => q % 5 === 0)];
+const controls = Array.from(document.querySelectorAll("fieldset"), field => {
+  const [shock, quarter] = field.querySelectorAll("select");
+  for (const [key, item] of Object.entries(shocks).sort((x, y) => x[1].label.localeCompare(y[1].label))) {
+    const suffix = item.figure ? " · Fig. " + item.figure : "";
+    shock.add(new Option(item.label + suffix, key));
+  }
+  for (const q of quarters) quarter.add(new Option(q, q));
+  return {shock, quarter, size:field.querySelector("input"), output:field.querySelector("output")};
+});
+let selected, results, settings;
+
+function units(panel) {
+  return panel.units.split(" (")[0].replace("percentage points", "pp");
+}
+function fmt(x) {
+  if (Math.abs(x) < 1e-12) return "0";
+  const magnitude = Math.abs(x);
+  return (x > 0 ? "+" : "−") + (magnitude < 0.001 ? magnitude.toExponential(1) : +magnitude.toPrecision(3));
+}
+function paths(panel, [a, b]) {
+  const at = (s, q) => q < s.q ? 0 : s.size * shocks[s.key].paths[panel.variable][q - s.q];
+  const single = quarters.map(q => at(a, q));
+  const both = quarters.map((q, i) => single[i] + at(b, q));
+  return {single, both};
+}
+
+const tiles = panels.map((panel, index) => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  tile.innerHTML = '<b></b><div class="units"></div><svg aria-hidden="true"></svg>' +
+    '<div class="row"><span class="a"></span><span class="b"></span></div>';
+  tile.querySelector("b").textContent = panel.panel;
+  tile.querySelector(".units").textContent = units(panel);
+  tile.onclick = () => {
+    selected = index;
+    draw();
+    if (plot.getBoundingClientRect().top < 0) plot.parentNode.scrollIntoView({block:"center"});
+  };
+  get("tiles").append(tile);
+  return tile;
+});
+
+// Both curves share a scale, always including zero. Only the main chart has labelled axes.
+const left = 66, right = 20;
+function chart(svg, {single, both}) {
+  const full = svg === plot;
+  const width = svg.clientWidth, height = svg.clientHeight;
+  const x0 = full ? left : 4, x1 = width - (full ? right : 4);
+  const y0 = full ? 21 : 5, y1 = height - (full ? 29 : 5);
+  let lo = Math.min(0, ...single, ...both), hi = Math.max(0, ...single, ...both);
+  // Avoid magnifying round-off in a theoretically zero response.
+  if (Math.max(-lo, hi) < 1e-12) lo = hi = 0;
+  const x = i => x0 + i * (x1 - x0) / (horizon - 1);
+  const y = v => hi === lo ? (y0 + y1) / 2 : y0 + (hi - v) * (y1 - y0) / (hi - lo);
+  let markup = "";
+  if (full) {
+    const levels = [lo, (lo + hi) / 2, hi].filter(v => Math.abs(y(v) - y(0)) >= 17);
+    for (const v of [0, ...levels]) {
+      markup += `<path d="M${x0},${y(v)} H${x1}" stroke="#dce4e2"/>
+        <text x="${x0 - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    }
+    for (const q of ticks) {
+      markup += `<text x="${x(q-1)}" y="${height-6}" text-anchor="middle">Q${q}</text>`;
+    }
+  }
+  const i = Number(cursor.value) - 1;
+  markup += `<path d="M${x0},${y(0)} H${x1} M${x(i)},${y0} V${y1}" stroke="#a1b3b0"/>`;
+  for (const line of [single, both]) {
+    const color = line === single ? "var(--a)" : "var(--b)";
+    const points = line.map((v, k) => x(k) + "," + y(v)).join(" ");
+    markup += `<polyline points="${points}" fill="none" stroke="${color}" stroke-linejoin="round"
+      stroke-width="${full ? 2.6 : 1.9}" stroke-dasharray="${line === single ? 'none' : '6 4'}"/>
+      <circle cx="${x(i)}" cy="${y(line[i])}" r="${full ? 4 : 2.4}" fill="${color}"/>`;
+  }
+  svg.innerHTML = markup;
+}
+
+function draw() {
+  const i = Number(cursor.value) - 1, current = results[selected];
+  get("title").textContent = panels[selected].panel;
+  get("unit").textContent = "Q" + cursor.value + " · " + units(panels[selected]);
+  get("quarter").textContent = "Quarter " + cursor.value;
+  get("valueA").textContent = "A  " + fmt(current.single[i]);
+  get("valueAB").textContent = "A + B  " + fmt(current.both[i]);
+  chart(plot, current);
+  tiles.forEach((tile, k) => {
+    tile.setAttribute("aria-pressed", String(k === selected));
+    tile.querySelector(".a").textContent = "A " + fmt(results[k].single[i]);
+    tile.querySelector(".b").textContent = "A+B " + fmt(results[k].both[i]);
+    chart(tile.querySelector("svg"), results[k]);
+  });
+}
+
+function update() {
+  settings = controls.map(({shock, quarter, size, output}) => {
+    output.value = fmt(Number(size.value)) + " SD";
+    return {key:shock.value, q:Number(quarter.value), size:Number(size.value)};
+  });
+  results = panels.map(p => paths(p, settings));
+  draw();
+}
+function reset() {
+  const [a, b] = controls;
+  a.shock.value = "eta_R"; a.quarter.value = 1; a.size.value = 1;
+  b.shock.value = "eta_OIL"; b.quarter.value = 4; b.size.value = 1;
+  selected = panels.findIndex(p => p.variable === "y");
+  cursor.value = 4;
+  update();
+}
+
+get("save").onclick = () => {
+  const rows = [["quarter","variable","units","A","A_plus_B","shock_A","size_A_sd","quarter_A",
+                 "shock_B","size_B_sd","quarter_B"]];
+  const config = settings.flatMap(s => [s.key, s.size, s.q]);
+  panels.forEach((p, k) => quarters.forEach((q, i) => {
+    rows.push([q, p.variable, units(p), results[k].single[i], results[k].both[i], ...config]);
+  }));
+  const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "moise-scenarios.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+plot.onpointermove = plot.onpointerdown = event => {
+  const fraction = (event.clientX - plot.getBoundingClientRect().left - left) / (plot.clientWidth - left - right);
+  const old = cursor.value;
+  cursor.value = 1 + Math.round(fraction * (horizon - 1));
+  if (old !== cursor.value) draw();
+};
+document.querySelector("aside").oninput = update;
+get("isolate").onclick = () => {
+  controls[0].quarter.value = 1;
+  controls[0].size.value = 1;
+  controls[1].size.value = 0;
+  cursor.value = 1;
+  update();
+};
+get("reset").onclick = reset;
+cursor.oninput = draw;
+get("app").hidden = false;
+reset();
+get("notice").hidden = true;
+document.querySelector(".actions").hidden = false;
+new ResizeObserver(draw).observe(plot);
+</script>
+</body>
+</html>

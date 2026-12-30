@@ -10,7 +10,7 @@ What is compared
   the variable behind each panel are in the ``reporting`` section of model/moise.yaml.
 * "Relative RMSE" = RMSE / largest absolute value of the digitized curve.
 
-Known, explained differences (see docs/phase1-report.md)
+Known, explained differences (see docs/phase1/README.md)
 --------------------------------------------------------
 * Figure 6 (interest-rate shock) is about 0.8 times the figure in every panel with near-perfect
   correlation: the shock S.D. is printed as 0.002 (rounded); about 0.0025 reproduces the figure.
@@ -170,8 +170,8 @@ def test_observable_moments_match_table6():
 
     Table 6 reports the median over simulated 72-quarter samples. For the growth rates this is close
     to the population moment. The policy rate (r_OB) and the current account are persistent, so their
-    small-sample S.D. is below the population one, and the sample mean of r_OB depends on where the
-    simulations start (its 90% interval is -2.15 to 12.89); for r_OB only the interval is checked.
+    small-sample S.D. is below the population one, and the dispersion of the sample mean of r_OB depends on
+    initialization (its 90% interval is -2.15 to 12.89); for r_OB only the interval is checked.
     """
     sol = moise.solve(moise.load(param_set="posterior_mean").linear_system())
     var = moise.irf.unconditional_variance_by_shock(sol).sum(axis=1)
@@ -214,12 +214,12 @@ def test_variance_decomposition_matches_table7():
             total = sum(vd[h][v][s] for s in shocks)          # the table covers the 25 structural shocks
             model = {s: 100 * vd[h][v][s] / total for s in shocks}
             diffs += [abs(model[s] - row[s]) for s in shocks]
-            # the table's largest contributor is among the model's two largest
+            # check the top contributor itself, as in the report
             top = max(row, key=row.get)
-            top_ok += top in sorted(model, key=model.get)[-2:]
+            top_ok += top == max(model, key=model.get)
             n += 1
     diffs = np.array(diffs)
     assert diffs.mean() < 0.6, f"mean |difference| {diffs.mean():.2f} pp"
     assert np.median(diffs) < 0.15
     assert np.percentile(diffs, 95) < 2.5
-    assert top_ok / n > 0.9, f"largest contributor matches in {top_ok}/{n} columns"
+    assert top_ok == n == 30, f"largest contributor matches in {top_ok}/{n} columns"
