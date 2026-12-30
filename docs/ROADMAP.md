@@ -21,6 +21,10 @@ human verification, has not started.
 **Definition of done:** model solves uniquely, all equations verified, IRFs match the paper's figures.
 
 ## Phase 2 — Web playground
+
+[An offline prototype](phase1/simulations.md) supports shock selection, timing, size, comparison
+and CSV export using precomputed linear responses. Policy-rule changes and live re-solving remain open.
+
 - Run the solver in the browser via Pyodide (no server cost), or a small API endpoint as fallback.
 - Controls: shock selection and size, policy-rule coefficients, rule swap (MOISE rule / Taylor 1993 / custom).
 - Side-by-side comparison of paths; export to CSV.
